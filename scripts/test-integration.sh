@@ -7,8 +7,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DB="${TEST_DB:-homebuddi_it}"
 POSTGREST_BIN="${POSTGREST_BIN:-postgrest}"
 PGHOST="${PGHOST:-localhost}"
-PGPORT="${PGPORT:-5432}"
-API_PORT="${API_PORT:-3000}"
+    "test:db": "bash scripts/test-db.sh",
+    "test:integration": "bash scripts/test-integration.sh",
 PROXY_PORT="${PROXY_PORT:-54321}"
 JWT_SECRET="${HB_JWT_SECRET:-homebuddi-local-integration-secret-32chars-min!}"
 
