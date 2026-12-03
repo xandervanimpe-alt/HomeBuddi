@@ -6,7 +6,7 @@ const integration = process.env.HB_INTEGRATION === '1';
 
 export default defineConfig({
   test: {
-    include: integration ? ['tests/integration/**/*.test.ts'] : ['tests/unit/**/*.test.ts', 'tests/scheduling/**/*.test.ts'],
+    include: integration ? ['tests/integration/**/*.test.ts'] : ['tests/unit/**/*.test.ts', 'tests/scheduling/**/*.test.ts', 'tests/routines/**/*.test.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
     pool: 'forks',

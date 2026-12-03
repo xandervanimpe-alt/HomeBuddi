@@ -311,8 +311,106 @@ export type Database = {
         };
         Relationships: [];
       };
+      routine_steps: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          explanation: string | null;
+          household_id: string;
+          id: string;
+          position: number;
+          task_id: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at?: string;
+          explanation?: string | null;
+          household_id: string;
+          id?: string;
+          position: number;
+          task_id: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          explanation?: string | null;
+          household_id?: string;
+          id?: string;
+          position?: number;
+          task_id?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      step_completions: {
+        Row: {
+          completed_by: string | null;
+          completed_on: string;
+          created_at: string;
+          household_id: string;
+          id: string;
+          step_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_by?: string | null;
+          completed_on: string;
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          step_id: string;
+        };
+        Update: {
+          completed_by?: string | null;
+          completed_on?: string;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          step_id?: string;
+        };
+        Relationships: [];
+      };
+      room_supply_items: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          name: string;
+          position: number;
+          room_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          name: string;
+          position?: number;
+          room_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          name?: string;
+          position?: number;
+          room_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       rooms: {
         Row: {
+          archived_at: string | null;
+          icon: string;
           created_at: string;
           floor_label: string | null;
           household_id: string;
@@ -323,6 +421,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
+          icon?: string;
           created_at?: string;
           floor_label?: string | null;
           household_id: string;
@@ -332,6 +432,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          archived_at?: string | null;
+          icon?: string;
           created_at?: string;
           floor_label?: string | null;
           household_id?: string;
@@ -646,6 +748,8 @@ export type Database = {
       };
       tasks: {
         Row: {
+          routine_type: Database["public"]["Enums"]["routine_type"] | null;
+          sort_order: number;
           archived_at: string | null;
           asset_id: string | null;
           category: Database["public"]["Enums"]["task_category"];
@@ -661,6 +765,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          routine_type?: Database["public"]["Enums"]["routine_type"] | null;
+          sort_order?: number;
           archived_at?: string | null;
           asset_id?: string | null;
           category: Database["public"]["Enums"]["task_category"];
@@ -675,6 +781,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          routine_type?: Database["public"]["Enums"]["routine_type"] | null;
+          sort_order?: number;
           archived_at?: string | null;
           asset_id?: string | null;
           category?: Database["public"]["Enums"]["task_category"];
@@ -780,6 +888,7 @@ export type Database = {
         "occurrence_due" | "occurrence_overdue" | "weekly_summary";
       occurrence_status:
         "scheduled" | "completed" | "skipped" | "rescheduled" | "cancelled";
+      routine_type: "daily" | "biweekly";
       schedule_mode: "FIXED" | "AFTER_COMPLETION";
       task_category: "cleaning" | "maintenance" | "routine";
     };
@@ -923,6 +1032,7 @@ export const Constants = {
         "rescheduled",
         "cancelled",
       ],
+      routine_type: ["daily", "biweekly"],
       schedule_mode: ["FIXED", "AFTER_COMPLETION"],
       task_category: ["cleaning", "maintenance", "routine"],
     },

@@ -7,4 +7,5 @@ PSQL=(psql -X -q -v ON_ERROR_STOP=1 -h "${PGHOST:-localhost}" -p "${PGPORT:-5432
 
 bash "$ROOT/scripts/setup-db.sh" "$DB"
 "${PSQL[@]}" -d "$DB" -f "$ROOT/supabase/tests/database/schema_and_rls_test.sql"
+"${PSQL[@]}" -d "$DB" -f "$ROOT/supabase/tests/database/room_dashboard_test.sql"
 echo "database tests passed"
