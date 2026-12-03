@@ -356,6 +356,7 @@ export type Database = {
           household_id: string;
           id: string;
           step_id: string;
+          unticked_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -365,6 +366,7 @@ export type Database = {
           household_id: string;
           id?: string;
           step_id: string;
+          unticked_at?: string | null;
         };
         Update: {
           completed_by?: string | null;
@@ -373,6 +375,7 @@ export type Database = {
           household_id?: string;
           id?: string;
           step_id?: string;
+          unticked_at?: string | null;
         };
         Relationships: [];
       };

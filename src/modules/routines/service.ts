@@ -138,6 +138,23 @@ export async function tickStep(
     throw mapDbError(result.error);
 }
 
+/** Unticks a step for today. The tick row is kept and marked, so the history of ticks stays complete. */
+export async function untickStep(
+  client: HomebuddiClient,
+  input: unknown,
+  now: Date = new Date(),
+): Promise<void> {
+  const p = parseInput(tickInput, input);
+  const result = await client
+    .from("step_completions")
+    .update({ unticked_at: now.toISOString() })
+    .eq("step_id", p.stepId)
+    .eq("completed_on", todayIn(p.timezone, now))
+    .is("unticked_at", null)
+    .select("id");
+  if (result.error) throw mapDbError(result.error);
+}
+
 export interface ChecklistState {
   routine: RoutineType;
   progress: ChecklistProgress;
@@ -188,7 +205,8 @@ export async function getChecklistState(
           await client
             .from("step_completions")
             .select("step_id, completed_on")
-            .in("step_id", stepIds),
+            .in("step_id", stepIds)
+            .is("unticked_at", null),
         );
   const today = todayIn(p.timezone, now);
   const ticked = tickedStepIds(

@@ -42,19 +42,24 @@ create trigger routine_steps_set_updated_at
   before update on public.routine_steps
   for each row execute function public.set_updated_at();
 
--- 5. Ticked steps. One row per step per calendar day (household timezone).
--- Rows are never updated or deleted by clients: a tick is history.
+-- 5. Ticked steps. One active tick per step per calendar day (household timezone).
+-- Unticking sets unticked_at instead of deleting the row, so the history of ticks is kept.
 create table public.step_completions (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households (id) on delete cascade,
   step_id uuid not null,
   completed_on date not null,
   completed_by uuid references public.profiles (id) on delete set null,
+  unticked_at timestamptz,
   created_at timestamptz not null default now(),
   constraint step_completions_step_fk foreign key (step_id, household_id)
-    references public.routine_steps (id, household_id) on delete restrict,
-  constraint step_completions_step_day_key unique (step_id, completed_on)
+    references public.routine_steps (id, household_id) on delete restrict
 );
+
+-- At most one active tick per step per day. An unticked row no longer blocks a new tick.
+create unique index step_completions_one_active_tick_key
+  on public.step_completions (step_id, completed_on)
+  where unticked_at is null;
 
 create index step_completions_household_day_idx on public.step_completions (household_id, completed_on);
 
@@ -95,7 +100,9 @@ create policy step_completions_select on public.step_completions for select to a
   using (public.is_household_member(household_id));
 create policy step_completions_insert on public.step_completions for insert to authenticated
   with check (public.is_household_member(household_id));
--- No UPDATE or DELETE policy: a tick is history.
+create policy step_completions_update on public.step_completions for update to authenticated
+  using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
+-- No DELETE policy: history is kept.
 
 create policy room_supply_items_select on public.room_supply_items for select to authenticated
   using (public.is_household_member(household_id));
@@ -109,5 +116,7 @@ create policy room_supply_items_delete on public.room_supply_items for delete to
 -- 8. Privileges. The blanket grant in 0007 ran before these tables existed; grant them explicitly.
 grant select, insert, update, delete on public.routine_steps to authenticated;
 grant select, insert on public.step_completions to authenticated;
+-- Clients may change only unticked_at; the day, the step and the household are fixed once written.
+grant update (unticked_at) on public.step_completions to authenticated;
 grant select, insert, update, delete on public.room_supply_items to authenticated;
 grant all on public.routine_steps, public.step_completions, public.room_supply_items to service_role;

@@ -63,6 +63,17 @@ begin
   select count(*) into n from public.step_completions where step_id = step_dana;
   perform test_helpers.assert_eq(n::text, '1', 'the tick is still there after the refused delete');
 
+  -- Unticking keeps the row. The member may set unticked_at, nothing else; a re-tick the same day is allowed.
+  perform test_helpers.as_user(dana);
+  update public.step_completions set unticked_at = now() where step_id = step_dana;
+  perform test_helpers.assert_error(
+    format('update public.step_completions set completed_on = date %L where step_id = %L', '2026-12-04', step_dana),
+    '42501', 'a tick day cannot be changed');
+  insert into public.step_completions (household_id, step_id, completed_on) values (hh_dana, step_dana, date '2026-12-03');
+  perform test_helpers.as_superuser();
+  select count(*) into n from public.step_completions where step_id = step_dana;
+  perform test_helpers.assert_eq(n::text, '2', 'an unticked row is kept and a new tick is added');
+
   -- Supply items are private to their household.
   perform test_helpers.as_user(dana);
   insert into public.room_supply_items (household_id, room_id, name) values (hh_dana, room_dana, 'Badkamerreiniger');
