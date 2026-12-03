@@ -316,6 +316,7 @@ export type Database = {
           created_at: string;
           floor_label: string | null;
           household_id: string;
+          icon: string | null;
           id: string;
           name: string;
           sort_order: number;
@@ -326,6 +327,7 @@ export type Database = {
           created_at?: string;
           floor_label?: string | null;
           household_id: string;
+          icon?: string | null;
           id?: string;
           name: string;
           sort_order?: number;
@@ -335,6 +337,7 @@ export type Database = {
           created_at?: string;
           floor_label?: string | null;
           household_id?: string;
+          icon?: string | null;
           id?: string;
           name?: string;
           sort_order?: number;
