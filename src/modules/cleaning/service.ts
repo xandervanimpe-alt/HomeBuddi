@@ -1,7 +1,7 @@
-import { z } from 'zod';
-import type { HomebuddiClient, Row } from '../../lib/db/types';
-import { createTask, listTasks } from '../tasks/service';
-import { parseInput, uuid } from '../shared/validation';
+import { z } from "zod";
+import type { HomebuddiClient, Row } from "../../lib/db/types";
+import { createTask, listTasks } from "../tasks/service";
+import { parseInput, uuid } from "../shared/validation";
 
 const createCleaningInput = z.object({
   id: uuid.optional(),
@@ -13,15 +13,21 @@ const createCleaningInput = z.object({
 });
 
 /** A cleaning task is a task in the cleaning category. It is usually linked to a room. */
-export async function createCleaningTask(client: HomebuddiClient, input: unknown): Promise<Row<'tasks'>> {
+export async function createCleaningTask(
+  client: HomebuddiClient,
+  input: unknown,
+): Promise<Row<"tasks">> {
   const p = parseInput(createCleaningInput, input);
-  return createTask(client, { ...p, category: 'cleaning' });
+  return createTask(client, { ...p, category: "cleaning" });
 }
 
 export async function listCleaningTasks(
   client: HomebuddiClient,
   householdId: string,
   options: { roomId?: string } = {},
-): Promise<Row<'tasks'>[]> {
-  return listTasks(client, householdId, { category: 'cleaning', ...(options.roomId ? { roomId: options.roomId } : {}) });
+): Promise<Row<"tasks">[]> {
+  return listTasks(client, householdId, {
+    category: "cleaning",
+    ...(options.roomId ? { roomId: options.roomId } : {}),
+  });
 }

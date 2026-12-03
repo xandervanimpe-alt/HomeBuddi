@@ -1,8 +1,11 @@
-import { expect } from 'vitest';
-import { DomainError, type DomainErrorCode } from '../../../src/lib/db/errors';
+import { expect } from "vitest";
+import { DomainError, type DomainErrorCode } from "../../../src/lib/db/errors";
 
 /** Asserts that a promise rejects with a DomainError of the given code. Returns the error for further checks. */
-export async function expectError(promise: Promise<unknown>, code: DomainErrorCode): Promise<DomainError> {
+export async function expectError(
+  promise: Promise<unknown>,
+  code: DomainErrorCode,
+): Promise<DomainError> {
   let caught: unknown;
   try {
     await promise;

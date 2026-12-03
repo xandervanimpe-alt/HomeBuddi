@@ -1,7 +1,7 @@
-import { z } from 'zod';
-import type { HomebuddiClient, Row } from '../../lib/db/types';
-import { createTask, listTasks } from '../tasks/service';
-import { parseInput, uuid } from '../shared/validation';
+import { z } from "zod";
+import type { HomebuddiClient, Row } from "../../lib/db/types";
+import { createTask, listTasks } from "../tasks/service";
+import { parseInput, uuid } from "../shared/validation";
 
 const createMaintenanceInput = z
   .object({
@@ -15,19 +15,25 @@ const createMaintenanceInput = z
   })
   // Maintenance is always about something: an asset (preferred) or at least a room.
   .refine((v) => Boolean(v.assetId) || Boolean(v.roomId), {
-    message: 'Onderhoud moet aan een toestel of een ruimte gekoppeld zijn',
-    path: ['assetId'],
+    message: "Onderhoud moet aan een toestel of een ruimte gekoppeld zijn",
+    path: ["assetId"],
   });
 
-export async function createMaintenanceTask(client: HomebuddiClient, input: unknown): Promise<Row<'tasks'>> {
+export async function createMaintenanceTask(
+  client: HomebuddiClient,
+  input: unknown,
+): Promise<Row<"tasks">> {
   const p = parseInput(createMaintenanceInput, input);
-  return createTask(client, { ...p, category: 'maintenance' });
+  return createTask(client, { ...p, category: "maintenance" });
 }
 
 export async function listMaintenanceTasks(
   client: HomebuddiClient,
   householdId: string,
   options: { assetId?: string } = {},
-): Promise<Row<'tasks'>[]> {
-  return listTasks(client, householdId, { category: 'maintenance', ...(options.assetId ? { assetId: options.assetId } : {}) });
+): Promise<Row<"tasks">[]> {
+  return listTasks(client, householdId, {
+    category: "maintenance",
+    ...(options.assetId ? { assetId: options.assetId } : {}),
+  });
 }

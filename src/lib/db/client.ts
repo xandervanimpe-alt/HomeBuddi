@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import type { Database, HomebuddiClient } from './types';
+import { createClient } from "@supabase/supabase-js";
+import type { Database, HomebuddiClient } from "./types";
 
 export interface ClientOptions {
   url: string;
@@ -15,9 +15,15 @@ export interface ClientOptions {
  */
 export function createHomebuddiClient(options: ClientOptions): HomebuddiClient {
   return createClient<Database>(options.url, options.anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
     global: {
-      headers: options.accessToken ? { Authorization: `Bearer ${options.accessToken}` } : {},
+      headers: options.accessToken
+        ? { Authorization: `Bearer ${options.accessToken}` }
+        : {},
     },
   });
 }
