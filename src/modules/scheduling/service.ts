@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { HomebuddiClient, Row } from '../../lib/db/types';
-import { DomainError, mapDbError, unwrap, unwrapMaybe } from '../../lib/db/errors';
+import { mapDbError, throwIfError, unwrap, unwrapMaybe } from '../../lib/db/errors';
 import { getTask } from '../tasks/service';
 import { parseInput, uuid } from '../shared/validation';
 import { addDays, localDateOf, todayIn, type LocalDate } from './dates';
@@ -261,26 +261,15 @@ export async function rescheduleOccurrence(client: HomebuddiClient, input: unkno
   );
 }
 
-/** Cancels a scheduled occurrence. The date is not generated again. */
+/**
+ * Cancels a scheduled occurrence. The date is not generated again.
+ * The database function checks the status and records the change; RLS alone does not allow direct updates.
+ */
 export async function cancelOccurrence(client: HomebuddiClient, occurrenceId: string, options: GenerationOptions = {}): Promise<void> {
   parseInput(uuid, occurrenceId);
-  const currentResult = await client.from('task_occurrences').select('id, task_id, status').eq('id', occurrenceId);
-  if (currentResult.error) throw mapDbError(currentResult.error);
-  const current = currentResult.data[0] ?? null;
-  if (!current) throw new DomainError('NOT_FOUND', 'Occurrence not found or not accessible');
-  if (current.status !== 'scheduled') {
-    throw new DomainError('INVALID_STATE', `Occurrence in status "${current.status}" cannot be cancelled`, '22023');
-  }
-  const result = await client
-    .from('task_occurrences')
-    .update({ status: 'cancelled', status_changed_at: (options.now ?? new Date()).toISOString() })
-    .eq('id', occurrenceId)
-    .eq('status', 'scheduled')
-    .select('id');
-  if (result.error) throw mapDbError(result.error);
-  if (result.data.length === 0) throw new DomainError('INVALID_STATE', 'Occurrence changed before it could be cancelled');
-
-  await generateOccurrences(client, current.task_id, options);
+  const taskRow = unwrap(await client.from('task_occurrences').select('task_id').eq('id', occurrenceId).single());
+  throwIfError(await client.rpc('cancel_occurrence', { p_occurrence_id: occurrenceId }));
+  await generateOccurrences(client, taskRow.task_id, options);
 }
 
 export interface OccurrenceFilter {
