@@ -88,9 +88,16 @@ declare
   sup_tabs uuid;
   sup_vinegar uuid;
   sup_carol uuid;
+  occ_guard uuid;
+  occ_cancel uuid;
+  comp_guard uuid;
+  sched_old uuid;
   n bigint;
   v_text text;
 begin
+  -- Fixtures below are written directly. The workflow guards are switched on for them and off in section 15.
+  perform set_config('homebuddi.workflow', 'on', false);
+
   -- =====================================================================
   -- 1. Registration bootstrap
   -- =====================================================================
@@ -457,6 +464,68 @@ begin
   perform test_helpers.as_user(bob);
   select count(*) into n from public.notification_preferences;
   perform test_helpers.assert_eq(n::text, '0', 'bob cannot read alice preferences');
+
+  -- =====================================================================
+  -- 15. Occurrences, completions and schedules change only through the workflow functions
+  -- =====================================================================
+  perform test_helpers.as_superuser();
+  perform set_config('homebuddi.workflow', 'on', false);
+  insert into public.task_occurrences (household_id, task_id, schedule_id, original_due_date, due_date)
+  values (hh_alice, task_dishes, sched_weekly, date '2027-01-06', date '2027-01-06')
+  returning id into occ_guard;
+  insert into public.task_occurrences (household_id, task_id, schedule_id, original_due_date, due_date)
+  values (hh_alice, task_dishes, sched_weekly, date '2027-01-13', date '2027-01-13')
+  returning id into occ_cancel;
+  insert into public.task_schedules (household_id, task_id, mode, interval_count, interval_unit, start_date, ended_at)
+  values (hh_alice, task_dishes, 'FIXED', 1, 'week', date '2026-06-01', now())
+  returning id into sched_old;
+
+  -- From here on the guards apply to every role. Only the workflow functions set the flag.
+  perform set_config('homebuddi.workflow', '', false);
+  perform test_helpers.as_user(alice);
+
+  perform test_helpers.assert_error(
+    format('update public.task_occurrences set status = %L where id = %L', 'completed', occ_guard),
+    '42501', 'member cannot mark an occurrence completed without a completion record');
+
+  perform test_helpers.assert_error(
+    format('update public.task_occurrences set due_date = %L where id = %L', date '2027-01-20', occ_guard),
+    '42501', 'member cannot move an occurrence directly');
+
+  perform test_helpers.assert_error(
+    format($q$insert into public.task_occurrences (household_id, task_id, schedule_id, original_due_date, due_date, status)
+              values (%L, %L, %L, %L, %L, 'completed')$q$, hh_alice, task_dishes, sched_weekly, date '2027-02-03', date '2027-02-03'),
+    '42501', 'member cannot insert an occurrence that is already completed');
+
+  perform test_helpers.assert_error(
+    format($q$insert into public.task_completions (household_id, task_id, occurrence_id, completed_by, completed_at, completed_on)
+              values (%L, %L, %L, %L, now(), date '2026-01-01')$q$, hh_alice, task_dishes, occ_guard, alice),
+    '42501', 'member cannot insert a completion with a chosen date');
+
+  perform test_helpers.assert_error(
+    format('update public.task_schedules set start_date = %L where id = %L', date '2020-01-01', sched_old),
+    '42501', 'member cannot change a replaced schedule (history)');
+
+  perform test_helpers.assert_error(
+    format($q$insert into public.task_schedules (household_id, task_id, mode, interval_count, interval_unit, start_date)
+              values (%L, %L, 'FIXED', 1, 'day', date '2027-01-01')$q$, hh_alice, task_dishes),
+    '42501', 'member cannot create a schedule without replace_task_schedule');
+
+  -- Cancelling goes through the workflow function, which also rejects a second cancel.
+  perform cancel_occurrence(occ_cancel);
+
+  select status::text into v_text from public.task_occurrences where id = occ_cancel;
+  perform test_helpers.assert_eq(v_text, 'cancelled', 'cancel_occurrence cancels a scheduled occurrence');
+
+  perform test_helpers.assert_error(format('select cancel_occurrence(%L)', occ_cancel), '22023',
+    'a cancelled occurrence cannot be cancelled again');
+
+  -- The workflow function still completes an occurrence, and the guard lets it through.
+  select complete_occurrence(occ_guard) into comp_guard;
+  select status::text into v_text from public.task_occurrences where id = occ_guard;
+  perform test_helpers.assert_eq(v_text, 'completed', 'complete_occurrence still completes through the workflow');
+
+  perform test_helpers.as_superuser();
 
   -- =====================================================================
   -- 14. Every public table has RLS enabled

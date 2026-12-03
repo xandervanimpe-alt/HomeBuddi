@@ -724,6 +724,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      cancel_occurrence: {
+        Args: { p_occurrence_id: string };
+        Returns: undefined;
+      };
       complete_occurrence: {
         Args: {
           p_completed_at?: string;

@@ -9,6 +9,9 @@
 --
 -- Times and dates are fixed on purpose: the seed is a reproducible example, not a live feed.
 
+-- The schedule rows below are written directly. Allow the workflow guards for this session (dev seed only).
+select set_config('homebuddi.workflow', 'on', false);
+
 do $seed$
 declare
   c_email constant text := 'gezin.peeters@example.be';

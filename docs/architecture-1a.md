@@ -82,3 +82,15 @@ Een unieke index per gebruiker, occurrence en type voorkomt dubbele meldingen.
 
 Stap (b): de recurrence-engine als zuivere TypeScript-module, met tests voor alle gevraagde gevallen (schrikkeljaren,
 maand-einde, zomertijd, te late voltooiing, dubbele generatie). Die module hoeft de database niet te raken.
+
+## Schrijfregels voor occurrences, completions en schema's (migratie 0009)
+
+RLS bepaalt wie een rij mag zien en wijzigen, maar niet welke wijzigingen geldig zijn. Daarom staat er bovenop RLS een trigger:
+
+| Tabel | Directe schrijfactie door een client | Via de workflow |
+|-------|--------------------------------------|-----------------|
+| `task_occurrences` | status of datums wijzigen, of een nieuwe rij met een andere status dan `scheduled` | `complete_occurrence`, `reschedule_occurrence`, `cancel_occurrence` |
+| `task_completions` | rechtstreeks invoegen | `complete_occurrence` |
+| `task_schedules` | invoegen of wijzigen | `replace_task_schedule` |
+
+De triggers gelden voor elke rol, ook de service role. Een workflow-functie zet `homebuddi.workflow = 'on'` voor haar transactie. Clients kunnen die variabele niet zetten, omdat PostgREST alleen functies in `public` aanbiedt en geen enkele daarvan de variabele zet behalve de workflow-functies. Een vervangen schema blijft onveranderlijk, ook voor de workflow.
