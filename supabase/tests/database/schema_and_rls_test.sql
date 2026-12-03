@@ -528,6 +528,25 @@ begin
   perform test_helpers.as_superuser();
 
   -- =====================================================================
+  -- 15b. Function privileges: clients call only the workflow functions and the RLS helpers
+  -- =====================================================================
+  perform test_helpers.as_superuser();
+  select count(*) into n
+  from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where ns.nspname = 'public'
+    and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+    and p.proname not in ('create_household', 'complete_occurrence', 'reschedule_occurrence', 'cancel_occurrence',
+      'replace_task_schedule', 'has_household_role', 'is_household_member', 'shares_household_with',
+      'is_valid_timezone', 'is_valid_weekday_set');
+  perform test_helpers.assert_eq(n::text, '0', 'clients cannot execute trigger or internal functions');
+
+  select count(*) into n
+  from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where ns.nspname = 'public' and p.proname = 'replace_task_schedule'
+    and has_function_privilege('anon', p.oid, 'EXECUTE');
+  perform test_helpers.assert_eq(n::text, '0', 'anonymous role cannot replace a schedule');
+
+  -- =====================================================================
   -- 14. Every public table has RLS enabled
   -- =====================================================================
   perform test_helpers.as_superuser();
