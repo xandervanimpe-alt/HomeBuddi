@@ -6,7 +6,7 @@ Deze handleiding brengt je van een lege map naar een werkende lokale omgeving, m
 
 | Wat | Waarvoor | Versie |
 |-----|----------|--------|
-| Node.js | servicelaag, tests | 20 of nieuwer |
+| Node.js | servicelaag, tests (Supabase-client vereist native WebSocket) | 22 of nieuwer |
 | PostgreSQL | SQL-tests, integratietests | 15 of nieuwer (getest met 16) |
 | PostgREST | integratietests (API-laag) | 12 of nieuwer (getest met 16.6) |
 | Docker | `supabase start` (lokale Supabase-stack) | recente versie |
