@@ -255,9 +255,21 @@ const DEFAULT_ROOMS = {
     name: "Living", icon: "sofa",
     supplies: ["Stofdoek", "Meubelpoetsmiddel", "Stofzuiger", "Vensterreiniger", "Kussenslopen"],
     tasks: [
-      { id: "li1", title: "Dekens en kussens opruimen", kind: "biweekly", explain: "", steps: [],
-        tip: "Gebruik de zuigerborstel op de naden en hoeken van de zetel. Zo blijft het textiel langer proper." },
-      { id: "li2", title: "Snelle plantenronde", kind: "biweekly", explain: "", steps: [] },
+      { id: "li1", title: "Dekens en kussens opruimen", kind: "biweekly", explain: "", steps: [
+          "Dekens en kussen vastnemen en uitkloppen",
+          "Stop ze in de wasmachine indien nodig",
+          "Vouw ze op",
+          { text: "Klop de kussens goed uit", tip: "Goed idee om de kussens eens om te draaien. Zo eindig je niet na verloop van tijd met één propere kant en één versleten kant." },
+          { text: "Banken en stoelen stofzuigen", tip: "Je kan een latex huishoudhandschoen aandoen en zo met je hand over de bank gaan. Haren van dieren komen dan gemakkelijk los." }
+        ] },
+      { id: "li2", title: "Snelle plantenronde", kind: "biweekly", explain: "", steps: [
+          "Water geven",
+          "Slechte randen wegknippen",
+          "Stof de bladeren af",
+          "Vergeet onderschotels niet af te stoffen of af te wassen in de vaat",
+          { text: "Ververs het water van de bloemen", tip: "Verwen verse bloemen met een kleine lepel suiker in het water. Zo blijft je boeket langer goed." }
+        ],
+        tip: "Regent het? Zet ze even buiten. Zo krijgen ze vers regenwater. Ondertussen verdwijnt het stof ook en wordt de plantenpot schoon geregend." },
       { id: "li3", title: "Lampencheck", kind: "biweekly", explain: "", steps: [] },
       { id: "li4", title: "Zitbank- en stoelendans", kind: "biweekly", explain: "", steps: [] },
       { id: "li5", title: "Tapijten en plinten schoonmaken", kind: "biweekly", explain: "", steps: [] },
