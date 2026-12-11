@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeBuddi ruimte-view prototype 03</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: warm beige, witte kaarten, sage-groene accent, koppen in Bricolage Grotesque,
+   tekst in Manrope. Ruimtes zijn icoonkaarten. Per ruimte te bewerken: naam, benodigdheden,
+   taken (titel, minuten, type, toelichting, stappen) en volgorde. */
+:root{
+  --bg:#f2ece3; --surface:#fffdf9; --ink:#22251f; --muted:#6f7368; --line:#e4dccd;
+  --accent:#3f7463; --accent-2:#e3eee8; --accent-ink:#ffffff; --danger:#b4442c;
+  --radius:18px; --shadow:0 1px 2px rgba(40,30,10,.05), 0 10px 26px -16px rgba(40,30,10,.22);
+  --display:"Bricolage Grotesque", "Manrope", system-ui, sans-serif;
+  --body:"Manrope", system-ui, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181a; --surface:#1e2123; --ink:#eceee8; --muted:#a0a79c; --line:#2d3133;
+    --accent:#8cc7b1; --accent-2:#22322c; --accent-ink:#11160f; --danger:#f08a6f;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 26px -16px rgba(0,0,0,.6); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181a; --surface:#1e2123; --ink:#eceee8; --muted:#a0a79c; --line:#2d3133;
+  --accent:#8cc7b1; --accent-2:#22322c; --accent-ink:#11160f; --danger:#f08a6f;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 26px -16px rgba(0,0,0,.6); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:24px 18px 56px}
+h1,h2{font-family:var(--display);letter-spacing:-.01em;margin:0}
+h1{font-size:1.9rem;font-weight:800;line-height:1.15}
+h2{font-size:1.25rem;font-weight:800;margin-bottom:6px}
+.eyebrow{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800;margin:0 0 12px}
+.sub{color:var(--muted);margin:6px 0 0}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+svg.ico{width:24px;height:24px;flex:none}
+
+/* Merk en begroeting */
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand-l{display:flex;align-items:center;gap:12px}
+.brand-name{font-weight:800;font-family:var(--display);font-size:1.05rem;line-height:1.1}
+.brand-sub{font-size:.85rem;color:var(--muted)}
+.pill-home{padding:6px 12px;border-radius:999px;background:var(--accent-2);color:var(--accent);font-size:.82rem;font-weight:800}
+.greet{margin-bottom:18px}
+.greet-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* Statistiek */
+.stats{display:grid;gap:12px;margin-bottom:28px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.stat .label{font-size:.86rem;color:var(--muted)}
+.stat .num{font-family:var(--display);font-size:2.1rem;font-weight:800;line-height:1.1;margin-top:2px}
+.stat .hint{font-size:.86rem;color:var(--muted)}
+.stat-details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stat-details summary{list-style:none;cursor:pointer;padding:16px 18px;border-radius:var(--radius)}
+.stat-details summary::-webkit-details-marker{display:none}
+.stat-details .label{display:block;font-size:.86rem;color:var(--muted)}
+.stat-details .num{display:block;font-family:var(--display);font-size:2.1rem;font-weight:800;line-height:1.1;margin-top:2px}
+.stat-details .hint{display:block;font-size:.86rem;color:var(--muted)}
+.stat-details[open] summary{border-bottom:1px solid var(--line);border-radius:var(--radius) var(--radius) 0 0}
+.stat-body{padding:14px 18px 18px}
+.ov-room+.ov-room{margin-top:14px}
+.ov-name{font-family:var(--display);font-weight:800;margin:0 0 6px}
+.ov-name a{color:var(--ink);text-decoration:none}
+.ov-name a:hover{text-decoration:underline}
+.ov-list{margin:0;padding-left:20px;display:grid;gap:4px}
+.faq{display:grid;gap:8px}
+.faq details{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 14px}
+.faq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq p{margin:0 0 12px;color:var(--muted)}
+.faq-item{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-weight:700}
+
+/* Ruimtes */
+.section-head{margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:4px;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;transition:transform .15s ease,border-color .15s ease}
+.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.ticon{width:48px;height:48px;border-radius:15px;background:var(--accent-2);color:var(--accent);display:grid;place-items:center;margin-bottom:10px}
+.tname{font-family:var(--display);font-weight:800;font-size:1.2rem}
+.tmeta{color:var(--muted);font-size:.9rem}
+.tlast{color:var(--muted);font-size:.84rem;margin-top:6px}
+
+/* Formulieren */
+.add{margin-top:30px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.add summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-family:var(--display);font-weight:800;font-size:1.05rem;border-radius:var(--radius)}
+.add summary::-webkit-details-marker{display:none}
+.add summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--accent)}
+.add[open] summary::after{content:"−"}
+.add[open] summary{border-bottom:1px solid var(--line)}
+.add-body{padding:18px}
+.add-form{display:grid;gap:14px}
+.field{display:grid;gap:6px;font-weight:700;font-size:.9rem}
+input[type="text"],input[type="number"],select,textarea{font:inherit;font-weight:600;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical}
+.add-form fieldset{border:0;padding:0;margin:0}
+.add-form legend{font-weight:700;font-size:.92rem;margin-bottom:8px}
+.iconpicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.iconpick{position:relative;display:grid;justify-items:center;gap:6px;padding:12px 6px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:.84rem;font-weight:700;cursor:pointer;text-align:center}
+.iconpick input{position:absolute;opacity:0;pointer-events:none}
+.iconpick svg{color:var(--accent)}
+.iconpick:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-2)}
+.iconpick:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.hint-line{font-size:.84rem;color:var(--muted);margin:0}
+.primary{font:inherit;font-weight:800;padding:10px 16px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer;white-space:nowrap}
+.ghost{font:inherit;font-weight:700;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.ghost:disabled{opacity:.45;cursor:not-allowed}
+.danger{font:inherit;font-weight:700;padding:9px 14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);cursor:pointer;white-space:nowrap}
+.err{color:var(--danger);font-size:.9rem;font-weight:700;margin:0}
+.note{font-size:.84rem;color:var(--muted);margin:22px 0 0}
+
+/* Ruimte-view */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem}
+.hero{display:grid;gap:14px;margin-bottom:22px}
+.hero-main{display:flex;align-items:center;gap:16px}
+.hero-main .ticon{width:60px;height:60px;border-radius:18px;margin:0}
+.hero-main .ticon svg{width:28px;height:28px}
+.hero h1{font-size:2.1rem}
+.pill{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:999px;background:var(--accent-2);color:var(--accent);font-size:.86rem;font-weight:700}
+.progress-line{display:flex;justify-content:space-between;color:var(--muted);font-size:.88rem}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;width:var(--p,0%);background:var(--accent);border-radius:999px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:22px}
+.card h2.small{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-family:var(--body);margin-bottom:12px}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{padding:7px 13px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:.92rem;font-weight:600}
+.chip-edit{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 6px}
+.chip-edit input{border:0;background:transparent;padding:4px 6px;width:14ch;font-weight:600}
+.x{width:26px;height:26px;border-radius:50%;border:0;background:var(--line);color:var(--ink);cursor:pointer;font-size:1rem;line-height:1;flex:none}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.task{display:grid;grid-template-columns:auto 1fr;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.task details{min-width:0}
+.task.done{opacity:.6}
+.mainchk{display:flex;padding:20px 0 0 18px}
+.mainchk input{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.task summary{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:16px 18px 16px 14px;cursor:pointer;list-style:none}
+.task summary::-webkit-details-marker{display:none}
+.num{width:30px;height:30px;border-radius:50%;background:var(--accent-2);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.9rem;flex:none}
+.task.done .num{background:var(--accent);color:var(--accent-ink)}
+.ttitle{font-weight:700}
+.task.done .ttitle{text-decoration:line-through;color:var(--muted)}
+.tmeta2{color:var(--muted);font-size:.84rem;white-space:nowrap}
+.body{padding:0 18px 18px 58px}
+.explain{margin:0 0 12px;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.steps input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px}
+.empty{color:var(--muted);padding:6px 0;list-style:none}
+
+/* Bewerken */
+.edit-task{display:block}
+.edit-body{padding:18px}
+.row-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.row-top input{font-weight:800;font-family:var(--display);font-size:1.05rem}
+.row2{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.row2 .field{flex:1 1 160px}
+.sublabel{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800;margin:4px 0 10px}
+.step-edit{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.step-row{display:flex;gap:8px;align-items:center}
+.inline-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.inline-form input{flex:1 1 180px}
+.task-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.edit-title{margin-bottom:18px}
+
+/* Tips & advies */
+.tip-btn{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s ease}
+.tip-btn:hover{border-color:var(--accent)}
+.tip-btn svg{width:20px;height:20px}
+#tips-sheet{position:fixed;inset:0;z-index:50;pointer-events:none}
+#tips-sheet .tips-scrim{position:absolute;inset:0;background:rgba(20,22,18,.35);opacity:0;transition:opacity .2s ease;pointer-events:auto}
+#tips-sheet .tips-panel{position:absolute;left:0;right:0;bottom:0;max-width:760px;margin:0 auto;max-height:82vh;overflow-y:auto;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;box-shadow:var(--shadow);padding:10px 18px 24px;transform:translateY(100%);transition:transform .25s ease;pointer-events:auto}
+#tips-sheet.open .tips-scrim{opacity:1}
+#tips-sheet.open .tips-panel{transform:translateY(0)}
+.tips-grip{width:44px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+.tip-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.tip-head h2{font-size:1.4rem}
+.tip-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
+.tip-card{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.tip-card.plain{grid-template-columns:1fr}
+.tip-ico{width:40px;height:40px;border-radius:12px;background:var(--accent-2);color:var(--accent);display:grid;place-items:center}
+.tip-cat{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.tip-title{font-family:var(--display);font-weight:800;font-size:1.02rem;line-height:1.25;margin:3px 0 4px}
+.tip-text{margin:0;font-size:.95rem}
+.tip-meta{margin:8px 0 0;color:var(--muted);font-size:.84rem}
+.tip-actions{display:flex;justify-content:flex-end;margin-top:10px}
+.tip-hidden{margin-bottom:14px}
+.tip-add{margin-top:6px}
+.tip-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;font-size:.92rem;box-shadow:var(--shadow)}
+.tip-toast button{font:inherit;font-weight:800;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:4px}
+@media (max-width:480px){
+  h1{font-size:1.7rem}
+  .hero h1{font-size:1.75rem}
+  .task summary{grid-template-columns:30px 1fr}
+  .tmeta2{grid-column:2}
+  .body{padding-left:18px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Voorbeelddata. Na het eerste laden bewaart de browser je eigen versie; "Voorbeelddata herstellen" zet alles terug. */
+const DEFAULT_ROOMS = {
+  keuken: {
+    name: "Keuken", icon: "utensils",
+    supplies: ["Allesreiniger", "Afwasmiddel", "Vaatdoeken", "Ovenspray", "Ontkalker", "Vuilzakken"],
+    tasks: [
+      { id: "k1", title: "Vaatwasser en aanrecht", minutes: 15, kind: "daily",
+        explain: "Eerst opruimen, dan schoonmaken. Zo kun je het werkblad in één keer afdrogen.",
+        steps: ["Vaatwasser uitruimen", "Afwas doen of inladen", "Aanrecht leegmaken en afvegen"] },
+      { id: "k2", title: "Oppervlakken reinigen", minutes: 10, kind: "daily",
+        explain: "Gebruik de allesreiniger op alle werkvlakken en het fornuis.",
+        steps: ["Allesreiniger aanbrengen op het werkblad", "Afvegen met de vaatdoek", "Droogwrijven"] },
+      { id: "k3", title: "Koelkast opruimen", minutes: 25, kind: "biweekly",
+        explain: "Eerst vervallen producten weg, daarna de rekken.",
+        steps: ["Vervallen producten weggooien", "Rekken en laden uitnemen", "Binnenkant afnemen", "Rekken terugplaatsen"] },
+      { id: "k4", title: "Oven reinigen", minutes: 40, kind: "biweekly",
+        explain: "Ovenspray brengen aan op een koude oven en laten inwerken.",
+        steps: ["Roosters uit de oven halen en weken", "Ovenspray aanbrengen op een koude oven", "Twintig minuten laten inwerken", "Afnemen en naspoelen"] }
+    ]
+  },
+  badkamer: {
+    name: "Badkamer", icon: "bath",
+    supplies: ["Toiletreiniger", "Badreiniger", "Kalkreiniger", "Schoonmaakspons", "Microvezeldoek"],
+    tasks: [
+      { id: "b1", title: "Wastafel en kraan", minutes: 5, kind: "daily",
+        explain: "Snel afnemen en droogwrijven, zodat er geen kalkvlekken blijven.",
+        steps: ["Wastafel met spons afnemen", "Kraan droogwrijven"] },
+      { id: "b2", title: "Toilet schoonmaken", minutes: 10, kind: "daily",
+        explain: "Eerst de reiniger laten staan, dan pas borstelen.",
+        steps: ["Toiletreiniger aanbrengen en laten staan", "Borstel gebruiken", "Doortrekken en bril afvegen"] },
+      { id: "b3", title: "Douche ontkalken", minutes: 30, kind: "biweekly",
+        explain: "Kalkreiniger laten inwerken voordat je afspoelt.",
+        steps: ["Kalkreiniger aanbrengen", "Laten inwerken", "Afspoelen en drogen"] }
+    ]
+  },
+  living: {
+    name: "Living", icon: "sofa",
+    supplies: ["Stofdoek", "Meubelpoetsmiddel", "Stofzuiger", "Vensterreiniger", "Kussenslopen"],
+    tasks: [
+      { id: "l1", title: "Kussens en plaids opschudden", minutes: 5, kind: "daily",
+        explain: "Snel even doen, zodat de kamer er meteen verzorgd uitziet.",
+        steps: ["Kussens opschudden", "Plaids netjes leggen", "Tafel leegmaken"] },
+      { id: "l2", title: "Stof afnemen", minutes: 20, kind: "biweekly",
+        explain: "Van boven naar beneden werken, zodat het stof op de vloer terechtkomt en je dat daarna opzuigt.",
+        steps: ["Planken en lijsten afstoffen", "Meubels met poetsmiddel afnemen", "Plinten en hoeken afnemen", "Vloer stofzuigen"] },
+      { id: "l3", title: "Ramen wassen", minutes: 30, kind: "biweekly",
+        explain: "Niet in de zon werken, dan drogen de ramen niet uit in strepen.",
+        steps: ["Vensterreiniger aanbrengen", "Afwrijven met de doek", "Randen droogmaken"] }
+    ]
+  },
+  bureau: {
+    name: "Bureau", icon: "monitor",
+    supplies: ["Microvezeldoek", "Schermreiniger", "Toetsenbordborstel", "Prullenbakzakjes"],
+    tasks: [
+      { id: "u1", title: "Bureau opruimen", minutes: 5, kind: "daily",
+        explain: "Eerst opruimen, dan afvegen.",
+        steps: ["Papieren wegleggen", "Kopjes en glazen wegbrengen", "Bureau afvegen"] },
+      { id: "u2", title: "Prullenbak legen", minutes: 5, kind: "daily",
+        explain: "Een nieuwe zak erin zodat je het niet vergeet.",
+        steps: ["Prullenbak leegmaken", "Nieuwe zak erin"] },
+      { id: "u3", title: "Toetsenbord en scherm", minutes: 10, kind: "biweekly",
+        explain: "Het scherm alleen met schermreiniger en microvezeldoek, nooit direct spuiten.",
+        steps: ["Toetsenbord uitkloppen", "Toetsen reinigen met borstel", "Scherm droog afnemen"] }
+    ]
+  },
+  slaapkamer: {
+    name: "Slaapkamer", icon: "bed",
+    supplies: ["Stofdoek", "Stofzuiger", "Wasmand", "Verse lakens", "Luchtverfrisser"],
+    tasks: [
+      { id: "s1", title: "Bed opmaken", minutes: 5, kind: "daily",
+        explain: "Dekbed opschudden en lakens gladstrijken.",
+        steps: ["Dekbed opschudden", "Lakens gladstrijken", "Kussens plaatsen"] },
+      { id: "s2", title: "Vloer stofzuigen", minutes: 15, kind: "biweekly",
+        explain: "Eerst het bed en de kast vrijmaken, dan pas stofzuigen.",
+        steps: ["Bed en kast vrijmaken", "Stofzuigen onder het bed", "Vloerkleed stofzuigen"] },
+      { id: "s3", title: "Beddengoed wassen", minutes: 10, kind: "biweekly",
+        explain: "Lakens en slopen om de twee weken wassen.",
+        steps: ["Lakens en slopen uit bed halen", "In de wasmachine doen", "Terug opmaken"] }
+    ]
+  }
+};
+
+/* Dagelijkse taken: losse lijst, niet gekoppeld aan ruimtes. Alleen overzicht, geen afvinkingen. */
+const DAILY_TASKS = [
+  { group: "Algemeen", items: ["Zie je een pluisje of een vuiltje liggen? Raap het op en gooi het weg."] },
+  { group: "Woonkamer", items: ["Vouw dekentjes in de zetel netjes op", "Schud de kussens even op.", "Heb je gegeten? Ruim alles meteen af en laat de tafel proper achter."] },
+  { group: "Keuken", items: ["Gooi vuilnis meteen weg", "Eten klaargemaakt? Ruim alles meteen op en zet al je spullen in de afwasmachine.", "Tijdens het wachten op het koken: zet iets extra aan de kant of maak al iets kleins schoon (broodrooster, koffiemachine, kookpotten...)"] },
+  { group: "Badkamer", items: ["Maak je toilet even schoon: ga er snel met de borstel door.", "Klop de badmat buiten uit.", "Tandenborstel gebruikt? Droog hem goed af.", "Droog de wastafel af. Vergeet de kraan niet.", "Droog de douche of het bad na het douchen af met een doek en/of trekker. Vergeet de kraan niet.", "Hang de handdoeken netjes."] },
+  { group: "Slaapkamer", items: ["Open het raam.", "Leg het beddengoed open om te luchten.", "Haal onnodige spullen weg (glazen, oude kleren...)."] }
+];
+function dailyListHtml() {
+  return DAILY_TASKS.map(g => `<div class="ov-room"><p class="ov-name">${esc(g.group)}</p><ul class="ov-list">${g.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+}
+
+/* Tips van Martine: vraag als titel, antwoord klapt open. Nieuwe tips toevoegen aan deze lijst. */
+const TIPS = [
+  { q: "Een vlek rode wijn op je hemd?", a: "Moet je hier met zout over gaan." }
+];
+function tipsListHtml() {
+  return `<div class="faq">${TIPS.map(t => `<details><summary>${esc(t.q)}</summary><p>${esc(t.a)}</p></details>`).join("")}</div>`;
+}
+
+/* Poetsproducten: productnaam als titel, tekst tussen haakjes klapt open. Zonder tekst: enkel de naam. */
+const PRODUCTS = [
+  { q: "Dreft afwasmiddel", a: "Dreft met citroen maakt minder gemakkelijk vlekken. Blauwe en groene producten maken sneller vlekken." },
+  { q: "Istrigent van Istrilene", a: "Het is een poetsproduct-voor-alles-in-één. Van een delicate was tot het groen van de tegels op het terras. Het is ook reukloos en biologisch afbreekbaar." },
+  { q: "Cif schuurmiddel" },
+  { q: "Azijn", a: "Klassieker die je voor van alles en nog wat kan gebruiken." },
+  { q: "Sodazeep", a: "Is een heel goede en krachtige ontvetter die je voor allerlei zaken kan gebruiken." },
+  { q: "Natriumcarbonaat", a: "Ook wel baksoda of zuiveringszout genoemd." },
+  { q: "Vloerzeep", a: "Altijd aangepast aan het type vloer dat je hebt: parket, natuursteen, marmer…" }
+];
+function poetsListHtml() {
+  return `<div class="faq">${PRODUCTS.map(p => p.a ? `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>` : `<div class="faq-item">${esc(p.q)}</div>`).join("")}</div>`;
+}
+
+/* Iconen in de stijl van Lucide (lijn, 24x24). */
+const ICON_PATHS = {
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  bath: '<path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-1-.5C4.683 3 4 3.683 4 4.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><line x1="10" x2="8" y1="5" y2="7"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="7" x2="7" y1="19" y2="21"/><line x1="17" x2="17" y1="19" y2="21"/>',
+  sofa: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"/><path d="M4 18v2"/><path d="M20 18v2"/>',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+  bed: '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/>',
+  lightbulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  sparkles: '<path d="M9.94 14.5 11 19l1.06-4.5L16.5 13.5 12.06 12.44 11 8l-1.06 4.44L5.5 13.5z"/><path d="M19 3v4"/><path d="M21 5h-4"/>',
+  droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  wind: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>'
+};
+const ICON_LABELS = { home: "Overig", utensils: "Keuken", bath: "Badkamer", sofa: "Woonkamer", monitor: "Bureau", bed: "Slaapkamer" };
+const ROOMS_V2 = "hb-proto-rooms-v2";
+const LEGACY_CUSTOM = "hb-proto-custom-rooms";
+const LAST_KEY = "hb-proto-last";
+const KIND = { daily: "Dagelijks", biweekly: "Om de twee weken" };
+const KEY = "hb-proto-" + new Date().toLocaleDateString("sv-SE");
+const openSet = new Set();
+const app = document.getElementById("app");
+let editing = false;
+let resetArmed = false;
+let deleteArmed = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const svgIcon = name => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.home}</svg>`;
+
+/* Ruimtes: één bron, in de browser bewaard, bewerkbaar. */
+function saveRooms(d) {
+  try { localStorage.setItem(ROOMS_V2, JSON.stringify(d)); } catch (e) { /* geen opslag beschikbaar */ }
+}
+function loadRooms() {
+  try {
+    const raw = localStorage.getItem(ROOMS_V2);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* val terug op de voorbeelddata */ }
+  const data = JSON.parse(JSON.stringify(DEFAULT_ROOMS));
+  try {
+    (JSON.parse(localStorage.getItem(LEGACY_CUSTOM)) || []).forEach(c => {
+      data[c.key] = { name: c.name, icon: c.icon, supplies: c.supplies, tasks: [] };
+    });
+  } catch (e) { /* geen eerdere ruimtes */ }
+  saveRooms(data);
+  return data;
+}
+function getRooms() { return loadRooms(); }
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { steps: {}, done: {} }; }
+  catch (e) { return { steps: {}, done: {} }; }
+}
+function saveState(s) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* geen opslag beschikbaar */ }
+}
+function loadLast() {
+  try { return JSON.parse(localStorage.getItem(LAST_KEY)) || {}; } catch (e) { return {}; }
+}
+function saveLast(l) {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify(l)); } catch (e) { /* geen opslag beschikbaar */ }
+}
+function allChecked(t, st) {
+  const arr = st.steps[t.id] || [];
+  return t.steps.every((_, i) => !!arr[i]);
+}
+/* Een taak is klaar als alle stappen zijn afgevinkt; zonder stappen telt het vinkje van de hoofdtaak. */
+function isDone(t, st) {
+  return t.steps.length ? allChecked(t, st) : !!st.done[t.id];
+}
+function currentKey() { return location.hash.slice(1); }
+
+function fmtShort(iso) {
+  if (!iso) return "Nog niet gekuist";
+  const d = new Date(iso);
+  const today = d.toLocaleDateString("sv-SE") === new Date().toLocaleDateString("sv-SE");
+  return "Laatste: " + (today ? "vandaag" : d.toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" }));
+}
+function fmtLast(iso) {
+  if (!iso) return "Nog niet gekuist";
+  const d = new Date(iso);
+  const today = d.toLocaleDateString("sv-SE") === new Date().toLocaleDateString("sv-SE");
+  return today
+    ? "Laatst gekuist vandaag om " + d.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" })
+    : "Laatst gekuist op " + d.toLocaleDateString("nl-BE", { day: "numeric", month: "long" });
+}
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Goedemorgen!" : h < 18 ? "Goedemiddag!" : "Goedenavond!";
+}
+
+/* Overzicht van de nog openstaande stappen van de dagelijkse taken, per ruimte. */
+function dailyOverview(rooms, st) {
+  const blocks = Object.keys(rooms).map(k => {
+    const r = rooms[k];
+    const items = [];
+    r.tasks.filter(t => t.kind === "daily" && !isDone(t, st)).forEach(t => {
+      const arr = st.steps[t.id] || [];
+      if (t.steps.length) t.steps.forEach((s, i) => { if (!arr[i]) items.push(s); });
+      else items.push(t.title);
+    });
+    if (!items.length) return "";
+    return `<div class="ov-room"><p class="ov-name"><a href="#${k}">${esc(r.name)}</a></p><ul class="ov-list">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  }).join("");
+  return blocks || `<p class="sub">Alle dagelijkse taken zijn klaar.</p>`;
+}
+
+function renderHome() {
+  editing = false;
+  const rooms = getRooms();
+  const keys = Object.keys(rooms);
+  const st = loadState();
+  const last = loadLast();
+  let dailyOpen = 0, weeklyOpen = 0;
+  keys.forEach(k => rooms[k].tasks.forEach(t => {
+    if (!isDone(t, st)) { if (t.kind === "daily") dailyOpen++; else weeklyOpen++; }
+  }));
+  const tiles = keys.map(k => {
+    const r = rooms[k];
+    const d = r.tasks.filter(t => t.kind === "daily" && !isDone(t, st)).length;
+    const w = r.tasks.filter(t => t.kind === "biweekly" && !isDone(t, st)).length;
+    return `<a class="tile" href="#${k}">
+      <span class="ticon">${svgIcon(r.icon)}</span>
+      <span class="tname">${esc(r.name)}</span>
+      <span class="tmeta">${d} dagelijks · ${w} tweewekelijks open</span>
+      <span class="tlast">${fmtShort(last[k])}</span>
+    </a>`;
+  }).join("");
+  const picks = Object.keys(ICON_LABELS).map((k, i) => `<label class="iconpick">
+      <input type="radio" name="icon" value="${k}" ${i === 0 ? "checked" : ""}>
+      ${svgIcon(k)}
+      <span>${ICON_LABELS[k]}</span>
+    </label>`).join("");
+
+  app.innerHTML = `<div class="wrap">
+    <div class="brand">
+      <div class="brand-l">
+        <span class="ticon" style="margin:0">${svgIcon("home")}</span>
+        <div><div class="brand-name">HomeBuddi</div><div class="brand-sub">Een fijn en verzorgd thuis</div></div>
+      </div>
+      <span class="pill-home">Mijn woning</span>
+    </div>
+    <div class="greet">
+      <div class="greet-row"><h1>${greeting()}</h1><button class="tip-btn" data-tip-home aria-label="Algemene tips van Martine" title="Algemene tips van Martine">${svgIcon("lightbulb")}</button></div>
+      <p class="sub">Tijd om je huis een beetje extra aandacht te geven.</p>
+    </div>
+    ${tipsHomeOpen ? `<section class="card"><h2 class="small">Algemene tips van Martine</h2>${tipsListHtml()}</section>` : ""}
+    <div class="stats">
+      <details class="stat-details">
+        <summary><span class="label">Dagelijkse taken</span><span class="hint">Klik om de lijst te bekijken</span></summary>
+        <div class="stat-body">${dailyListHtml()}</div>
+      </details>
+      <details class="stat-details">
+        <summary><span class="label">Poetsproducten</span><span class="hint">Klik om de producten te bekijken</span></summary>
+        <div class="stat-body">${poetsListHtml()}</div>
+      </details>
+
+    </div>
+    <section>
+      <div class="section-head">
+        <p class="eyebrow">Mijn ruimtes</p>
+        <p class="sub">Kies een ruimte om de taken te bekijken.</p>
+      </div>
+      <div class="tiles">${tiles}</div>
+    </section>
+    <details class="add">
+      <summary>Ruimte toevoegen</summary>
+      <div class="add-body">
+      <form id="addform" class="add-form" novalidate>
+        <label class="field">Naam
+          <input type="text" name="name" maxlength="30" placeholder="Bijvoorbeeld Gang">
+        </label>
+        <fieldset>
+          <legend>Icoon</legend>
+          <div class="iconpicks">${picks}</div>
+        </fieldset>
+        <label class="field">Benodigdheden
+          <input type="text" name="supplies" placeholder="Stofdoek, Stofzuiger, Allesreiniger">
+        </label>
+        <p class="hint-line">Scheid de benodigdheden met een komma. Taken voeg je toe via Bewerken in de ruimte.</p>
+        <p class="err" hidden></p>
+        <button type="submit" class="primary">Ruimte toevoegen</button>
+      </form>
+      </div>
+    </details>
+    <p class="note">Voorbeelddata. Afvinkingen en wijzigingen worden in deze browser bewaard.</p>
+  </div>`;
+}
+
+function renderRoom(key) {
+  const r = getRooms()[key];
+  if (editing) return renderEditor(key, r);
+  const st = loadState();
+  const last = loadLast();
+  const total = r.tasks.length;
+  const doneCount = r.tasks.filter(t => isDone(t, st)).length;
+  const pct = total ? Math.round(doneCount / total * 100) : 0;
+  const progressText = total ? `${doneCount} van ${total} taken klaar` : "Nog geen taken";
+  const productInfo = s => PRODUCTS.find(p => p.a && p.q.toLowerCase() === String(s).trim().toLowerCase());
+  const plainChips = r.supplies.filter(s => !productInfo(s)).map(s => `<li>${esc(s)}</li>`).join("");
+  const infoItems = r.supplies.filter(productInfo).map(s => {
+    const p = productInfo(s);
+    return `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>`;
+  }).join("");
+  const tasks = r.tasks.map((t, idx) => {
+    const arr = st.steps[t.id] || [];
+    const checked = t.steps.filter((_, i) => arr[i]).length;
+    const done = isDone(t, st);
+    const steps = t.steps.map((s, i) => `<li><label>
+        <input type="checkbox" data-task="${t.id}" data-step="${i}" ${arr[i] ? "checked" : ""}>
+        <span>${esc(s)}</span></label></li>`).join("");
+    const mainChk = `<label class="mainchk"><input type="checkbox" data-main="${t.id}" aria-label="${esc(t.title)} afvinken" ${done ? "checked" : ""}></label>`;
+    return `<li class="task ${done ? "done" : ""}">
+      ${mainChk}
+      <details data-task="${t.id}" ${openSet.has(t.id) ? "open" : ""}>
+        <summary>
+          <span class="num">${idx + 1}</span>
+          <span class="ttitle">${esc(t.title)}</span>
+          <span class="tmeta2">${t.minutes} min · ${KIND[t.kind]}${t.steps.length ? " · " + checked + "/" + t.steps.length : ""}</span>
+        </summary>
+        <div class="body">
+          ${t.explain ? `<p class="explain">${esc(t.explain)}</p>` : ""}
+          ${steps ? `<ol class="steps">${steps}</ol>` : ""}
+        </div>
+      </details>
+    </li>`;
+  }).join("") || `<li class="empty">Nog geen taken voor deze ruimte. Klik op Bewerken om er een toe te voegen.</li>`;
+
+  app.innerHTML = `<div class="wrap">
+    <div class="topbar">
+      <a class="back" href="#">← Ruimtes</a>
+      <div class="btns"><button class="ghost" data-action="toggle-edit">Bewerken</button></div>
+    </div>
+    <header class="hero">
+      <div class="hero-main">
+        <span class="ticon">${svgIcon(r.icon)}</span>
+        <div>
+          <h1>${esc(r.name)}</h1>
+          <span class="pill">${fmtLast(last[key])}</span>
+        </div>
+        <button class="tip-btn" data-tip-open aria-label="Tips voor ${esc(r.name)}" title="Tips en advies">${svgIcon("lightbulb")}</button>
+      </div>
+      <div class="progress-line"><span>${progressText}</span><span>${pct}%</span></div>
+      <div class="bar" style="--p:${pct}%"><span></span></div>
+    </header>
+    <section class="card">
+      <h2 class="small">Benodigdheden</h2>
+      <ul class="chips">${plainChips || (infoItems ? "" : '<li>Nog geen benodigdheden</li>')}</ul>
+      ${infoItems ? `<div class="faq">${infoItems}</div>` : ""}
+    </section>
+    <section>
+      <p class="eyebrow">Te doen, in deze volgorde</p>
+      <ol class="tasks">${tasks}</ol>
+    </section>
+  </div>`;
+}
+
+function renderEditor(key, r) {
+  const st = loadState();
+  const supplies = r.supplies.map((s, i) => `<li class="chip-edit">
+      <input type="text" data-supply="${i}" value="${esc(s)}" aria-label="Benodigdheid ${i + 1}">
+      <button class="x" data-action="remove-supply" data-i="${i}" aria-label="Verwijder ${esc(s)}">×</button>
+    </li>`).join("");
+  const tasks = r.tasks.map((t, i) => {
+    const steps = t.steps.map((s, j) => `<li class="step-row">
+        <input type="text" data-step-text data-i="${i}" data-j="${j}" value="${esc(s)}" aria-label="Stap ${j + 1}">
+        <button class="x" data-action="remove-step" data-i="${i}" data-j="${j}" aria-label="Verwijder stap ${j + 1}">×</button>
+      </li>`).join("");
+    const armed = deleteArmed === t.id;
+    return `<li class="task edit-task">
+      <div class="edit-body">
+        <div class="row-top">
+          <span class="num">${i + 1}</span>
+          <input type="text" data-task-field="title" data-i="${i}" value="${esc(t.title)}" aria-label="Titel taak ${i + 1}">
+        </div>
+        <div class="row2">
+          <label class="field">Minuten
+            <input type="number" min="0" step="5" data-task-field="minutes" data-i="${i}" value="${t.minutes}">
+          </label>
+          <label class="field">Type
+            <select data-task-field="kind" data-i="${i}">
+              <option value="daily" ${t.kind === "daily" ? "selected" : ""}>Dagelijks</option>
+              <option value="biweekly" ${t.kind === "biweekly" ? "selected" : ""}>Om de twee weken</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">Toelichting
+          <textarea rows="2" data-task-field="explain" data-i="${i}">${esc(t.explain)}</textarea>
+        </label>
+        <p class="sublabel">Stappen</p>
+        <ol class="step-edit">${steps}</ol>
+        <form class="inline-form" data-form="add-step" data-i="${i}">
+          <input type="text" name="step" placeholder="Nieuwe stap" aria-label="Nieuwe stap voor taak ${i + 1}">
+          <button class="ghost" type="submit">Stap toevoegen</button>
+        </form>
+        <div class="task-actions">
+          <button class="ghost" data-action="move-task" data-i="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""}>↑ Omhoog</button>
+          <button class="ghost" data-action="move-task" data-i="${i}" data-dir="1" ${i === r.tasks.length - 1 ? "disabled" : ""}>↓ Omlaag</button>
+          <button class="danger" data-action="delete-task" data-i="${i}">${armed ? "Klik nog eens om te verwijderen" : "Taak verwijderen"}</button>
+        </div>
+      </div>
+    </li>`;
+  }).join("") || `<li class="empty">Nog geen taken. Voeg hieronder de eerste toe.</li>`;
+
+  app.innerHTML = `<div class="wrap">
+    <div class="topbar">
+      <a class="back" href="#">← Ruimtes</a>
+      <div class="btns">
+        <button class="ghost" data-action="reset">${resetArmed ? "Klik nog eens om te herstellen" : "Voorbeelddata herstellen"}</button>
+        <button class="primary" data-action="toggle-edit">Klaar met bewerken</button>
+      </div>
+    </div>
+    <p class="eyebrow">Bewerken</p>
+    <h1 class="edit-title">${esc(r.name)}</h1>
+    <section class="card">
+      <label class="field">Naam van de ruimte
+        <input type="text" data-room-name value="${esc(r.name)}" maxlength="30">
+      </label>
+    </section>
+    <section class="card">
+      <h2 class="small">Benodigdheden</h2>
+      <ul class="chips">${supplies}</ul>
+      <form class="inline-form" data-form="add-supply">
+        <input type="text" name="supply" placeholder="Nieuwe benodigdheid" aria-label="Nieuwe benodigdheid">
+        <button class="ghost" type="submit">Toevoegen</button>
+      </form>
+    </section>
+    <section>
+      <p class="eyebrow">Taken, in deze volgorde</p>
+      <ol class="tasks">${tasks}</ol>
+      <form class="inline-form" data-form="add-task">
+        <input type="text" name="title" placeholder="Nieuwe taak" aria-label="Titel nieuwe taak">
+        <button class="primary" type="submit">Taak toevoegen</button>
+      </form>
+    </section>
+  </div>`;
+}
+
+/* Wijzigen in de editor: data eerst opslaan, daarna opnieuw tekenen. */
+function mutate(fn) {
+  const data = loadRooms();
+  const result = fn(data);
+  saveRooms(data);
+  return result;
+}
+
+app.addEventListener("change", e => {
+  const main = e.target.closest("input[data-main]");
+  if (main) {
+    const key = currentKey();
+    const t = getRooms()[key].tasks.find(x => x.id === main.dataset.main);
+    const st = loadState();
+    if (t.steps.length) t.steps.forEach((_, i) => { st.steps[t.id] = st.steps[t.id] || []; st.steps[t.id][i] = main.checked; });
+    st.done[t.id] = main.checked;
+    if (main.checked) { const l = loadLast(); l[key] = new Date().toISOString(); saveLast(l); }
+    saveState(st);
+    renderRoom(key);
+    return;
+  }
+  const cb = e.target.closest("input[data-task]");
+  if (cb) {
+    const key = currentKey();
+    const t = getRooms()[key].tasks.find(x => x.id === cb.dataset.task);
+    const st = loadState();
+    const wasDone = isDone(t, st);
+    st.steps[t.id] = st.steps[t.id] || [];
+    st.steps[t.id][Number(cb.dataset.step)] = cb.checked;
+    saveState(st);
+    if (!wasDone && isDone(t, st)) { const l = loadLast(); l[key] = new Date().toISOString(); saveLast(l); }
+    renderRoom(key);
+    return;
+  }
+  const key = currentKey();
+  const rooms = getRooms();
+  if (!rooms[key] || !editing) return;
+  const el = e.target;
+  mutate(data => {
+    const r = data[key];
+    if (el.matches("[data-room-name]")) r.name = el.value.trim() || r.name;
+    else if (el.matches("[data-supply]")) {
+      const i = Number(el.dataset.supply), v = el.value.trim();
+      if (v) r.supplies[i] = v; else r.supplies.splice(i, 1);
+    }
+    else if (el.matches("[data-step-text]")) {
+      const t = r.tasks[Number(el.dataset.i)], j = Number(el.dataset.j), v = el.value.trim();
+      if (v) t.steps[j] = v; else t.steps.splice(j, 1);
+    }
+    else if (el.matches("[data-task-field]")) {
+      const t = r.tasks[Number(el.dataset.i)], f = el.dataset.taskField;
+      if (f === "minutes") t.minutes = Math.max(0, Number(el.value) || 0);
+      else if (f === "kind") t.kind = el.value;
+      else if (f === "title") t.title = el.value.trim() || t.title;
+      else if (f === "explain") t.explain = el.value.trim();
+    }
+  });
+  renderRoom(key);
+});
+
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-action]");
+  if (!b || b.disabled) return;
+  const key = currentKey();
+  const action = b.dataset.action;
+  if (action === "toggle-edit") {
+    editing = !editing; resetArmed = false; deleteArmed = null;
+    renderRoom(key);
+  } else if (action === "reset") {
+    if (!resetArmed) { resetArmed = true; renderRoom(key); return; }
+    try { localStorage.removeItem(ROOMS_V2); localStorage.removeItem(LEGACY_CUSTOM); } catch (err) { /* niets */ }
+    resetArmed = false; editing = false; location.hash = "";
+    render();
+  } else if (action === "remove-supply") {
+    mutate(data => data[key].supplies.splice(Number(b.dataset.i), 1));
+    renderRoom(key);
+  } else if (action === "remove-step") {
+    const i = Number(b.dataset.i), j = Number(b.dataset.j);
+    mutate(data => {
+      const t = data[key].tasks[i];
+      t.steps.splice(j, 1);
+    });
+    const st = loadState();
+    const t = getRooms()[key].tasks[i];
+    if (st.steps[t.id]) { st.steps[t.id].splice(j, 1); saveState(st); }
+    renderRoom(key);
+  } else if (action === "move-task") {
+    const i = Number(b.dataset.i), dir = Number(b.dataset.dir);
+    mutate(data => {
+      const arr = data[key].tasks, k = i + dir;
+      if (k < 0 || k >= arr.length) return;
+      [arr[i], arr[k]] = [arr[k], arr[i]];
+    });
+    renderRoom(key);
+  } else if (action === "delete-task") {
+    const i = Number(b.dataset.i);
+    const id = getRooms()[key].tasks[i].id;
+    if (deleteArmed !== id) { deleteArmed = id; renderRoom(key); return; }
+    deleteArmed = null;
+    mutate(data => data[key].tasks.splice(i, 1));
+    renderRoom(key);
+  }
+});
+
+app.addEventListener("submit", e => {
+  const home = e.target.closest("#addform");
+  if (home) {
+    e.preventDefault();
+    const err = home.querySelector(".err");
+    const fd = new FormData(home);
+    const name = String(fd.get("name") || "").trim();
+    if (!name) { err.textContent = "Geef de ruimte een naam."; err.hidden = false; return; }
+    const data = loadRooms();
+    const base = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ruimte";
+    let key = base, n = 2;
+    while (data[key]) { key = base + "-" + n++; }
+    const supplies = String(fd.get("supplies") || "").split(",").map(s => s.trim()).filter(Boolean);
+    data[key] = { name, icon: String(fd.get("icon") || "home"), supplies, tasks: [] };
+    saveRooms(data);
+    location.hash = key;
+    return;
+  }
+  const form = e.target.closest("[data-form]");
+  if (!form) return;
+  e.preventDefault();
+  const key = currentKey();
+  const kind = form.dataset.form;
+  const input = form.querySelector("input");
+  const value = input.value.trim();
+  if (!value) return;
+  if (kind === "add-supply") {
+    mutate(data => data[key].supplies.push(value));
+  } else if (kind === "add-step") {
+    const i = Number(form.dataset.i);
+    mutate(data => data[key].tasks[i].steps.push(value));
+  } else if (kind === "add-task") {
+    mutate(data => data[key].tasks.push({
+      id: "t" + Date.now().toString(36), title: value, minutes: 10, kind: "daily", explain: "", steps: []
+    }));
+  }
+  renderRoom(key);
+});
+
+app.addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.dataset || !d.dataset.task) return;
+  if (d.open) openSet.add(d.dataset.task); else openSet.delete(d.dataset.task);
+}, true);
+
+/* Tips per ruimte: systeemtips (verbergen per huishouden) en eigen tips (toevoegen en verwijderen). Nog zonder database. */
+const TIP_CATS = { schoon: "Schoonmaaktip", product: "Productgebruik", onderhoud: "Onderhoud", fout: "Veelgemaakte fout", slim: "Slimme methode" };
+const TIP_ICONS = { sparkles: "Glans", droplet: "Water", alert: "Let op", leaf: "Natuurlijk", sun: "Zon", wrench: "Onderhoud", wind: "Luchten" };
+const SYSTEM_ROOM_TIPS = [
+  { id: "sk1", room: "keuken", cat: "schoon", icon: "utensils", taskId: "k2", title: "Werk van boven naar beneden", text: "Begin bij de wandkasten en eindig bij het werkblad. Zo valt het vuil niet op een al schoon oppervlak." },
+  { id: "sk2", room: "keuken", cat: "product", icon: "droplet", taskId: "k2", title: "Test een reiniger eerst op een verborgen plek", text: "Sommige reinigers zijn te sterk voor aluminium, gelakt hout of natuursteen. Probeer het eerst op een onopvallende plek." },
+  { id: "sk3", room: "keuken", cat: "fout", icon: "alert", taskId: "k4", title: "Ovenspray niet in een warme oven spuiten", text: "Spray een koude oven in en laat de spray minstens twintig minuten inwerken." },
+  { id: "sk4", room: "keuken", cat: "slim", icon: "sparkles", taskId: "k3", title: "Controleer de houdbaarheid meteen", text: "Controleer bij het leegmaken van de koelkast ook de datums van sauzen en open potjes. Gooi wat vervallen is meteen weg." },
+  { id: "sb1", room: "badkamer", cat: "product", icon: "alert", taskId: "b2", title: "Nooit toiletreiniger mengen met bleekwater", text: "Bij het mengen ontstaat giftig chloorgas. Gebruik telkens één product en spoel goed na." },
+  { id: "sb2", room: "badkamer", cat: "schoon", icon: "droplet", taskId: "b3", title: "Kalk krijgt meer tijd met een vochtige doek", text: "Leg een vochtige doek op de kalkvlekken en laat de reiniger inwerken. Daarna veegt het veel makkelijker af." },
+  { id: "sb3", room: "badkamer", cat: "slim", icon: "wind", title: "Ventileer na het douchen", text: "Laat het raam openstaan of zet de ventilator aan. In een droge ruimte blijven kalk en schimmel beter weg." },
+  { id: "sl1", room: "living", cat: "onderhoud", icon: "sofa", taskId: "l2", title: "Zetelkussens regelmatig uitstofzuigen", text: "Gebruik de zuigerborstel op de naden en hoeken van de zetel. Zo blijft het textiel langer proper." },
+  { id: "sl2", room: "living", cat: "fout", icon: "alert", taskId: "l2", title: "Stof niet van onder naar boven afnemen", text: "Wie eerst de vloer doet, moet die na het afnemen van de planken opnieuw zuigen. Begin dus bovenaan." },
+  { id: "sl3", room: "living", cat: "slim", icon: "sun", taskId: "l3", title: "Ramen wassen op een bewolkte dag", text: "In de volle zon droogt het reinigingsmiddel te snel, en blijven er strepen achter." },
+  { id: "su1", room: "bureau", cat: "product", icon: "monitor", taskId: "u3", title: "Spuit schermreiniger nooit direct op het scherm", text: "Spuit de reiniger op de doek en veeg daarmee het scherm af. Vocht kan anders onder de rand lopen." },
+  { id: "su2", room: "bureau", cat: "fout", icon: "alert", taskId: "u3", title: "Maak het toetsenbord niet nat", text: "Klop het toetsenbord uit en gebruik een borstel. Vloeistof tussen de toetsen kan schade geven." },
+  { id: "su3", room: "bureau", cat: "onderhoud", icon: "wrench", title: "Veeg muis en kabels wekelijks af", text: "Een droge doek is meestal genoeg. Neem ook de kabels mee." },
+  { id: "ss1", room: "slaapkamer", cat: "onderhoud", icon: "bed", taskId: "s3", title: "Laat kussens en dekbed regelmatig luchten", text: "Leg ze even bij een open raam. Dat houdt ze frisser tussen twee wasbeurten." },
+  { id: "ss2", room: "slaapkamer", cat: "product", icon: "wind", title: "Richt luchtverfrisser niet op het beddengoed", text: "Spuit van op enige afstand in de lucht. Zo blijven er geen vlekken achter op textiel." },
+  { id: "ss3", room: "slaapkamer", cat: "fout", icon: "alert", taskId: "s3", title: "Beddengoed niet te lang in de wasmand laten", text: "Vochtig textiel kan een muffe geur krijgen. Was het liefst binnen enkele dagen." }
+];
+const TIPS_STORE = "hb-proto-tips-v1";
+let tipFormOpen = false;
+let lastDeleted = null;
+let toastTimer = null;
+
+function loadTips() {
+  try {
+    const d = JSON.parse(localStorage.getItem(TIPS_STORE));
+    if (d && Array.isArray(d.user) && Array.isArray(d.hidden)) return d;
+  } catch (e) { /* geen opslag beschikbaar */ }
+  return { user: [], hidden: [] };
+}
+function saveTips(d) {
+  try { localStorage.setItem(TIPS_STORE, JSON.stringify(d)); } catch (e) { /* geen opslag beschikbaar */ }
+}
+function roomTips(key) {
+  const d = loadTips();
+  const system = SYSTEM_ROOM_TIPS.filter(t => t.room === key).map(t => ({ ...t, own: false }));
+  const userTips = d.user.filter(t => t.room === key).map(t => ({ ...t, own: true }));
+  return {
+    shown: system.filter(t => !d.hidden.includes(t.id)).concat(userTips),
+    hidden: system.filter(t => d.hidden.includes(t.id))
+  };
+}
+function tipCardHtml(t, key) {
+  const task = t.taskId && getRooms()[key].tasks.find(x => x.id === t.taskId);
+  const ico = t.icon ? `<span class="tip-ico">${svgIcon(t.icon)}</span>` : "";
+  const action = t.own
+    ? `<button class="danger" data-tip-action="delete" data-id="${esc(t.id)}">Verwijderen</button>`
+    : `<button class="ghost" data-tip-action="hide" data-id="${esc(t.id)}">Verbergen</button>`;
+  return `<li class="tip-card${t.icon ? "" : " plain"}">${ico}<div>
+      <span class="tip-cat">${TIP_CATS[t.cat] || ""}${t.own ? " · eigen tip" : ""}</span>
+      <h3 class="tip-title">${esc(t.title)}</h3>
+      ${t.text ? `<p class="tip-text">${esc(t.text)}</p>` : ""}
+      ${task ? `<p class="tip-meta">Hoort bij: ${esc(task.title)}</p>` : ""}
+      <div class="tip-actions">${action}</div>
+    </div></li>`;
+}
+function tipsPanelHtml(key, r) {
+  const { shown, hidden } = roomTips(key);
+  const cards = shown.map(t => tipCardHtml(t, key)).join("") || `<li class="empty">Geen tips zichtbaar. Voeg hieronder een eigen tip toe.</li>`;
+  const hiddenBox = hidden.length ? `<details class="add tip-hidden"><summary>Verborgen tips (${hidden.length})</summary><div class="add-body"><ul class="tip-list">${hidden.map(t => `<li class="tip-card plain"><div><span class="tip-cat">${TIP_CATS[t.cat] || ""}</span><h3 class="tip-title">${esc(t.title)}</h3><div class="tip-actions"><button class="ghost" data-tip-action="restore" data-id="${esc(t.id)}">Herstellen</button></div></div></li>`).join("")}</ul></div></details>` : "";
+  const taskOpts = `<option value="">Geen koppeling</option>` + r.tasks.map(x => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("");
+  const catOpts = Object.keys(TIP_CATS).map(k => `<option value="${k}">${TIP_CATS[k]}</option>`).join("");
+  const iconOpts = `<option value="">Geen icoon</option>` + Object.keys(TIP_ICONS).map(k => `<option value="${k}">${TIP_ICONS[k]}</option>`).join("");
+  return `<div class="tips-grip"></div>
+    <div class="tip-head">
+      <div><p class="eyebrow">Tips</p><h2>${esc(r.name)} tips</h2><p class="sub">Korte, praktische adviezen voor deze ruimte.</p></div>
+      <button class="ghost" data-tip-action="close">Sluiten</button>
+    </div>
+    <ul class="tip-list">${cards}</ul>
+    ${hiddenBox}
+    <details class="add tip-add"${tipFormOpen ? " open" : ""}><summary>Eigen tip toevoegen</summary><div class="add-body">
+      <form id="tip-add" class="add-form" novalidate>
+        <label class="field">Titel<input type="text" name="title" maxlength="80" placeholder="Bijvoorbeeld: Azijn tegen kalk"></label>
+        <label class="field">Uitleg<textarea name="text" rows="3" maxlength="400" placeholder="Beknopte uitleg"></textarea></label>
+        <label class="field">Categorie<select name="cat">${catOpts}</select></label>
+        <label class="field">Koppelen aan taak<select name="taskId">${taskOpts}</select></label>
+        <label class="field">Icoon<select name="icon">${iconOpts}</select></label>
+        <p class="err" hidden></p>
+        <button type="submit" class="primary">Tip opslaan</button>
+      </form>
+    </div></details>
+    <p class="note">Voorbeeld: tips worden nog in deze browser bewaard.</p>`;
+}
+function openTips(key) {
+  const r = getRooms()[key];
+  if (!r) return;
+  closeTips();
+  const root = document.createElement("div");
+  root.id = "tips-sheet";
+  root.dataset.room = key;
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-modal", "true");
+  root.setAttribute("aria-label", "Tips voor " + r.name);
+  root.innerHTML = `<div class="tips-scrim" data-tip-action="close"></div><div class="tips-panel">${tipsPanelHtml(key, r)}</div>`;
+  document.body.appendChild(root);
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => root.classList.add("open"));
+  const closeBtn = root.querySelector(".tip-head .ghost");
+  if (closeBtn) closeBtn.focus();
+}
+function closeTips() {
+  const root = document.getElementById("tips-sheet");
+  if (root) root.remove();
+  document.body.style.overflow = "";
+  hideTipToast();
+  lastDeleted = null;
+}
+function refreshTipsPanel() {
+  const root = document.getElementById("tips-sheet");
+  if (!root) return;
+  const r = getRooms()[root.dataset.room];
+  if (!r) { closeTips(); return; }
+  root.querySelector(".tips-panel").innerHTML = tipsPanelHtml(root.dataset.room, r);
+}
+function showTipToast() {
+  hideTipToast();
+  const t = document.createElement("div");
+  t.id = "tip-toast";
+  t.className = "tip-toast";
+  t.setAttribute("role", "status");
+  t.innerHTML = `<span>Tip verwijderd</span><button type="button" data-tip-action="undo">Ongedaan maken</button>`;
+  document.body.appendChild(t);
+  toastTimer = setTimeout(() => { hideTipToast(); lastDeleted = null; }, 5000);
+}
+function hideTipToast() {
+  clearTimeout(toastTimer);
+  const t = document.getElementById("tip-toast");
+  if (t) t.remove();
+}
+
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-tip-open]")) { openTips(currentKey()); return; }
+  const b = e.target.closest("[data-tip-action]");
+  if (!b) return;
+  const action = b.dataset.tipAction;
+  const id = b.dataset.id;
+  if (action === "undo") {
+    if (lastDeleted) {
+      const d = loadTips();
+      d.user.splice(Math.min(lastDeleted.index, d.user.length), 0, lastDeleted.tip);
+      saveTips(d);
+      lastDeleted = null;
+      hideTipToast();
+      refreshTipsPanel();
+    }
+    return;
+  }
+  if (action === "close") { closeTips(); return; }
+  if (!document.getElementById("tips-sheet")) return;
+  const d = loadTips();
+  if (action === "hide") {
+    if (!d.hidden.includes(id)) d.hidden.push(id);
+    saveTips(d);
+  } else if (action === "restore") {
+    d.hidden = d.hidden.filter(x => x !== id);
+    saveTips(d);
+  } else if (action === "delete") {
+    const index = d.user.findIndex(t => t.id === id);
+    if (index < 0) return;
+    const [tip] = d.user.splice(index, 1);
+    saveTips(d);
+    lastDeleted = { tip, index };
+    showTipToast();
+  }
+  refreshTipsPanel();
+});
+document.addEventListener("submit", e => {
+  const f = e.target;
+  if (f.id !== "tip-add") return;
+  e.preventDefault();
+  const root = document.getElementById("tips-sheet");
+  if (!root) return;
+  const err = f.querySelector(".err");
+  const fd = new FormData(f);
+  const title = String(fd.get("title") || "").trim();
+  const text = String(fd.get("text") || "").trim();
+  if (!title || !text) { err.textContent = "Vul een titel en een uitleg in."; err.hidden = false; return; }
+  const d = loadTips();
+  d.user.push({
+    id: "u" + Date.now().toString(36),
+    room: root.dataset.room,
+    cat: String(fd.get("cat") || "schoon"),
+    title, text,
+    icon: String(fd.get("icon") || "") || null,
+    taskId: String(fd.get("taskId") || "") || null
+  });
+  saveTips(d);
+  tipFormOpen = true;
+  refreshTipsPanel();
+});
+document.addEventListener("toggle", e => {
+  if (e.target.classList && e.target.classList.contains("tip-add")) tipFormOpen = e.target.open;
+}, true);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("tips-sheet")) closeTips();
+});
+
+let tipsHomeOpen = false;
+app.addEventListener("click", e => {
+  if (!e.target.closest("[data-tip-home]")) return;
+  tipsHomeOpen = !tipsHomeOpen;
+  renderHome();
+});
+
+function render() {
+  closeTips();
+  const k = currentKey();
+  if (getRooms()[k]) renderRoom(k); else renderHome();
+}
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
