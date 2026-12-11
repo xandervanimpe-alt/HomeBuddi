@@ -141,7 +141,7 @@ textarea{resize:vertical}
 .task.done{opacity:.6}
 .mainchk{display:flex;padding:20px 0 0 18px}
 .mainchk input{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
-.task summary{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:16px 18px 16px 14px;cursor:pointer;list-style:none}
+.task summary{display:grid;grid-template-columns:30px 1fr auto auto;gap:12px;align-items:center;padding:16px 18px 16px 14px;cursor:pointer;list-style:none}
 .task summary::-webkit-details-marker{display:none}
 .num{width:30px;height:30px;border-radius:50%;background:var(--accent-2);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.9rem;flex:none}
 .task.done .num{background:var(--accent);color:var(--accent-ink)}
@@ -203,6 +203,14 @@ textarea{resize:vertical}
   .body{padding-left:18px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tip-toggle{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.tip-toggle:hover{border-color:var(--accent)}
+.tip-toggle.on{background:var(--accent-2);border-color:var(--accent)}
+.tip-toggle svg{width:17px;height:17px}
+.tip-inline{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--accent-2);color:var(--ink);font-size:.95rem}
+.step-line{display:flex;align-items:flex-start;gap:8px}
+.step-line label{flex:1;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.step-block{display:grid;gap:6px}
 </style>
 </head>
 <body>
@@ -219,7 +227,7 @@ const DEFAULT_ROOMS = {
         steps: ["Vaatwasser uitruimen", "Afwas doen of inladen", "Aanrecht leegmaken en afvegen"] },
       { id: "k2", title: "Oppervlakken reinigen", minutes: 10, kind: "daily",
         explain: "Gebruik de allesreiniger op alle werkvlakken en het fornuis.",
-        steps: ["Allesreiniger aanbrengen op het werkblad", "Afvegen met de vaatdoek", "Droogwrijven"] },
+        steps: [{ text: "Allesreiniger aanbrengen op het werkblad", tip: "Sommige reinigers zijn te sterk voor aluminium, gelakt hout of natuursteen. Probeer het eerst op een onopvallende plek." }, "Afvegen met de vaatdoek", "Droogwrijven"] },
       { id: "k3", title: "Koelkast opruimen", minutes: 25, kind: "biweekly",
         explain: "Eerst vervallen producten weg, daarna de rekken.",
         steps: ["Vervallen producten weggooien", "Rekken en laden uitnemen", "Binnenkant afnemen", "Rekken terugplaatsen"] },
@@ -247,15 +255,15 @@ const DEFAULT_ROOMS = {
     name: "Living", icon: "sofa",
     supplies: ["Stofdoek", "Meubelpoetsmiddel", "Stofzuiger", "Vensterreiniger", "Kussenslopen"],
     tasks: [
-      { id: "l1", title: "Kussens en plaids opschudden", minutes: 5, kind: "daily",
-        explain: "Snel even doen, zodat de kamer er meteen verzorgd uitziet.",
-        steps: ["Kussens opschudden", "Plaids netjes leggen", "Tafel leegmaken"] },
-      { id: "l2", title: "Stof afnemen", minutes: 20, kind: "biweekly",
-        explain: "Van boven naar beneden werken, zodat het stof op de vloer terechtkomt en je dat daarna opzuigt.",
-        steps: ["Planken en lijsten afstoffen", "Meubels met poetsmiddel afnemen", "Plinten en hoeken afnemen", "Vloer stofzuigen"] },
-      { id: "l3", title: "Ramen wassen", minutes: 30, kind: "biweekly",
-        explain: "Niet in de zon werken, dan drogen de ramen niet uit in strepen.",
-        steps: ["Vensterreiniger aanbrengen", "Afwrijven met de doek", "Randen droogmaken"] }
+      { id: "li1", title: "Dekens en kussens opruimen", kind: "biweekly", explain: "", steps: [],
+        tip: "Gebruik de zuigerborstel op de naden en hoeken van de zetel. Zo blijft het textiel langer proper." },
+      { id: "li2", title: "Snelle plantenronde", kind: "biweekly", explain: "", steps: [] },
+      { id: "li3", title: "Lampencheck", kind: "biweekly", explain: "", steps: [] },
+      { id: "li4", title: "Zitbank- en stoelendans", kind: "biweekly", explain: "", steps: [] },
+      { id: "li5", title: "Tapijten en plinten schoonmaken", kind: "biweekly", explain: "", steps: [] },
+      { id: "li6", title: "Grote afstofbeurt", kind: "biweekly", explain: "", steps: [],
+        tip: "Wie eerst de vloer doet, moet die na het afnemen van de planken opnieuw zuigen. Begin dus bovenaan." },
+      { id: "li7", title: "Stofzuigen", kind: "biweekly", explain: "", steps: [] }
     ]
   },
   bureau: {
@@ -531,13 +539,25 @@ function renderRoom(key) {
     const p = productInfo(s);
     return `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>`;
   }).join("");
+  const stepText = x => typeof x === "string" ? x : x.text;
+  const stepTip = x => typeof x === "string" ? "" : (x.tip || "");
+  const lampHtml = (k, label, on) => `<button class="tip-toggle${on ? " on" : ""}" data-tip-toggle="${k}" aria-expanded="${on}" aria-label="Tip: ${esc(label)}" title="Tip">${svgIcon("lightbulb")}</button>`;
   const tasks = r.tasks.map((t, idx) => {
     const arr = st.steps[t.id] || [];
     const checked = t.steps.filter((_, i) => arr[i]).length;
     const done = isDone(t, st);
-    const steps = t.steps.map((s, i) => `<li><label>
+    const tk = "t:" + t.id;
+    const taskLamp = t.tip ? lampHtml(tk, t.title, tipsOpenKeys.has(tk)) : "";
+    const taskTip = t.tip && tipsOpenKeys.has(tk) ? `<p class="tip-inline">${esc(t.tip)}</p>` : "";
+    const steps = t.steps.map((x, i) => {
+      const sk = "s:" + t.id + ":" + i;
+      const tip = stepTip(x);
+      const lamp = tip ? lampHtml(sk, stepText(x), tipsOpenKeys.has(sk)) : "";
+      const panel = tip && tipsOpenKeys.has(sk) ? `<p class="tip-inline">${esc(tip)}</p>` : "";
+      return `<li class="step-block"><div class="step-line"><label>
         <input type="checkbox" data-task="${t.id}" data-step="${i}" ${arr[i] ? "checked" : ""}>
-        <span>${esc(s)}</span></label></li>`).join("");
+        <span>${esc(stepText(x))}</span></label>${lamp}</div>${panel}</li>`;
+    }).join("");
     const mainChk = `<label class="mainchk"><input type="checkbox" data-main="${t.id}" aria-label="${esc(t.title)} afvinken" ${done ? "checked" : ""}></label>`;
     return `<li class="task ${done ? "done" : ""}">
       ${mainChk}
@@ -545,9 +565,11 @@ function renderRoom(key) {
         <summary>
           <span class="num">${idx + 1}</span>
           <span class="ttitle">${esc(t.title)}</span>
-          <span class="tmeta2">${t.minutes} min · ${KIND[t.kind]}${t.steps.length ? " · " + checked + "/" + t.steps.length : ""}</span>
+          <span class="tmeta2">${KIND[t.kind]}${t.steps.length ? " · " + checked + "/" + t.steps.length : ""}</span>
+          ${taskLamp}
         </summary>
         <div class="body">
+          ${taskTip}
           ${t.explain ? `<p class="explain">${esc(t.explain)}</p>` : ""}
           ${steps ? `<ol class="steps">${steps}</ol>` : ""}
         </div>
@@ -567,7 +589,7 @@ function renderRoom(key) {
           <h1>${esc(r.name)}</h1>
           <span class="pill">${fmtLast(last[key])}</span>
         </div>
-        <button class="tip-btn" data-tip-open aria-label="Tips voor ${esc(r.name)}" title="Tips en advies">${svgIcon("lightbulb")}</button>
+        
       </div>
       <div class="progress-line"><span>${progressText}</span><span>${pct}%</span></div>
       <div class="bar" style="--p:${pct}%"><span></span></div>
@@ -592,7 +614,7 @@ function renderEditor(key, r) {
     </li>`).join("");
   const tasks = r.tasks.map((t, i) => {
     const steps = t.steps.map((s, j) => `<li class="step-row">
-        <input type="text" data-step-text data-i="${i}" data-j="${j}" value="${esc(s)}" aria-label="Stap ${j + 1}">
+        <input type="text" data-step-text data-i="${i}" data-j="${j}" value="${esc(typeof s === 'string' ? s : s.text)}" aria-label="Stap ${j + 1}">
         <button class="x" data-action="remove-step" data-i="${i}" data-j="${j}" aria-label="Verwijder stap ${j + 1}">×</button>
       </li>`).join("");
     const armed = deleteArmed === t.id;
@@ -603,9 +625,6 @@ function renderEditor(key, r) {
           <input type="text" data-task-field="title" data-i="${i}" value="${esc(t.title)}" aria-label="Titel taak ${i + 1}">
         </div>
         <div class="row2">
-          <label class="field">Minuten
-            <input type="number" min="0" step="5" data-task-field="minutes" data-i="${i}" value="${t.minutes}">
-          </label>
           <label class="field">Type
             <select data-task-field="kind" data-i="${i}">
               <option value="daily" ${t.kind === "daily" ? "selected" : ""}>Dagelijks</option>
@@ -712,7 +731,7 @@ app.addEventListener("change", e => {
     }
     else if (el.matches("[data-step-text]")) {
       const t = r.tasks[Number(el.dataset.i)], j = Number(el.dataset.j), v = el.value.trim();
-      if (v) t.steps[j] = v; else t.steps.splice(j, 1);
+      if (v) { if (typeof t.steps[j] === "object") t.steps[j].text = v; else t.steps[j] = v; } else t.steps.splice(j, 1);
     }
     else if (el.matches("[data-task-field]")) {
       const t = r.tasks[Number(el.dataset.i)], f = el.dataset.taskField;
@@ -949,7 +968,6 @@ function hideTipToast() {
 }
 
 document.addEventListener("click", e => {
-  if (e.target.closest("[data-tip-open]")) { openTips(currentKey()); return; }
   const b = e.target.closest("[data-tip-action]");
   if (!b) return;
   const action = b.dataset.tipAction;
@@ -1015,6 +1033,15 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.getElementById("tips-sheet")) closeTips();
 });
 
+const tipsOpenKeys = new Set();
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-tip-toggle]");
+  if (!b) return;
+  e.preventDefault();
+  const k = b.dataset.tipToggle;
+  if (tipsOpenKeys.has(k)) tipsOpenKeys.delete(k); else { tipsOpenKeys.add(k); openSet.add(k.split(":")[1]); }
+  renderRoom(currentKey());
+});
 let tipsHomeOpen = false;
 app.addEventListener("click", e => {
   if (!e.target.closest("[data-tip-home]")) return;
